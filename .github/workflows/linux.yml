@@ -1,0 +1,25 @@
+name: Linux LZ4 benchmark
+on:
+  push:
+    branches: [codex/linux-lz4-benchmark]
+permissions:
+  contents: read
+jobs:
+  benchmark:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Compare published LZ4 builds
+        run: |
+          export PATH="$JAVA_HOME_17_X64/bin:$PATH"
+          for v in 1.11.4 1.15.0 1.16.0 1.17.0; do
+            curl --retry 3 -fsSLO "https://repo.maven.apache.org/maven2/at/yawk/lz4/lz4-java/$v/lz4-java-$v.jar"
+          done
+          bash run.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-lz4
+          path: results.*/*
