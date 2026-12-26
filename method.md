@@ -1,0 +1,10 @@
+## 实验设计与判读边界
+
+- 基准是 Maven Central 的 at.yawk.lz4:lz4-java 1.11.4。其余三版同样来自 Central，全部核对 SHA-256。TsFile 固定为 [e801d986](https://github.com/apache/tsfile/commit/e801d98615fd084429af15120b2830776f411d11)。本地使用 Java 源码一致的已有构建。没有修改生产代码。
+- 每个集合 64 页，每页 4096 个时间点。固定种子，时间用 TS_2DIFF。前 8 组由非对齐 PageWriter 同时编码时间和值。counter 为 INT64 累计数，small 为 0–99 的 INT64，sensor 为 INT32 正弦信号加噪声，三者均用 TS_2DIFF。temp 为量化到百分位的平稳 DOUBLE 温度，random 为均匀 DOUBLE，float 为波动 FLOAT，三者使用 GORILLA。status 为约 300 点翻转一次的 BOOLEAN/RLE。text 是 8 个重复状态字符串，采用 TEXT/PLAIN。
+- 对齐数据由 TimePageWriter 生成 regular 等间隔时间和 irregular 变间隔时间，由 ValuePageWriter 生成 aligned0、aligned30、aligned90 三组 INT64/TS_2DIFF 值页，空值概率为 0%、30%、90%。只取 getUncompressedBytes() 返回缓冲区的 remaining，包含编码前缀或空值位图，不含 PageHeader。时间页和值页独立计量。数据是合成信号经过真实编码器，不代表某个生产库的流量构成。
+- Pages.java 在计时外生成 pages.bin，包括原文、1.11.4 JNI 压缩块和 32/64 位参考散列。每个版本、工厂逐页校验参考块与自压块，直接缓冲区单独压缩并校验，所有散列使用种子 0。N/F/S 实际实现和变体覆盖路径见 impl.csv。SQL64 逐次执行 XXHashFactory.fastestInstance().hash64().hash(input,0,input.length,0L)，不包含 SQL 引擎调度。DirectByteBuffer 只模拟 WAL 缓冲区使用方式。
+- JMH 1.37 单线程，每次操作批量处理 64 页。每组每版由外层脚本启动 4 个独立 JVM，所以 JMH JSON 内部显示 forks=0。四轮平衡版本顺序，同轮各版采用相同的参数洗牌顺序。每个参数预热 5 × 12 ms，正式测量 5 × 18 ms，复用缓冲区，返回累计长度或 hash 供 JMH 消费。先取每进程 5 次中位数，再取 4 个进程中位数。主表为各数据集吞吐几何平均，非文件吞吐预测。秒级以上长跑和不同 GC 下的稳定性仍需另测。
+- summary.csv 和 end_summary.csv 保留进程中位数的极差、样本标准差、标准误与波动指标（标准差/中位数）。标准误按进程间标准差除以 √4，描述独立进程均值误差，并非中位数置信区间。误差明显、接近零或跨轮次变号的差异不作稳定收益解读。云端跨任务可能换 CPU，JDK 17/21 仅各自比较，不把跨任务差异直接归因于 JDK。
+- 旧合成组 synthetic 按 #214 原始顺序复刻。匹配统计基于 1.11.4 的 LZ4 原始块，解析 token、扩展长度和小端距离，核验每条 literal、match 和输出总长度。v4 只在匹配复制走 portable 路径，v9 把距离小于 8 的匹配交给 portable，v10 将原版小距离宽复制拆为独立辅助方法。v9/v10 对距离至少 8 的匹配均用 64 位 do-while。各变体以独立类目录优先加载并核对 class 资源路径。另在本机按 512 个距离 × 253 种长度与逐字节参考复制对比，四种实现各通过 129,536 例。
+- 端到端为真实 TsFileWriter/Reader。每个文件 262,144 行、3 列、786,432 个有效点，无空值。两种布局都使用 INT64 累计值、INT32 工业信号、DOUBLE 温度，编码同上。输入 Tablet 在计时前创建。写入含注册、写入、关闭；读取前顺序预读文件以统一热缓存，计时包含打开、查询、逐行取值到预分配数组与关闭，计时后逐点校验时间戳与全部列。每次新文件，写后删除，无冷缓存、强制落盘或并发负载。写入和读取均使用 4 JVM ×（5 次预热 + 5 次正式），轮换布局与压缩顺序。CPU 为进程总 CPU 时间，含编译和 GC，受系统分辨率限制；分配量由 ThreadMXBean 采集，不含堆外与其他线程。

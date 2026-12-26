@@ -1,0 +1,5 @@
+tail-local17,micro,Darwin 27.3.0 arm64,Apple M1 Pro,"openjdk version ""17.0.16"" 2025-07-15 LTS",833321a91fe3875bb08a5d66a73d56c1f502ba68502c1ab96bd250d3fc944d2e pages.bin
+tail-ubuntu-24.04-arm-jdk17,micro,Linux 7.0.0-1020-azure aarch64,Model name: Neoverse-N2,"openjdk version ""17.0.21.1"" 2026-11-17",833321a91fe3875bb08a5d66a73d56c1f502ba68502c1ab96bd250d3fc944d2e pages.bin
+tail-ubuntu-24.04-arm-jdk21,micro,Linux 7.0.0-1020-azure aarch64,Model name: Neoverse-N2,"openjdk version ""21.0.13.1"" 2026-11-17 LTS",833321a91fe3875bb08a5d66a73d56c1f502ba68502c1ab96bd250d3fc944d2e pages.bin
+tail-ubuntu-24.04-jdk17,micro,Linux 7.0.0-1018-aws x86_64,Model name: Intel(R) Xeon(R) 6975P-C,"openjdk version ""17.0.21.1"" 2026-11-17",833321a91fe3875bb08a5d66a73d56c1f502ba68502c1ab96bd250d3fc944d2e pages.bin
+tail-ubuntu-24.04-jdk21,micro,Linux 7.0.0-1020-azure x86_64,Model name: INTEL(R) XEON(R) PLATINUM 8573C,"openjdk version ""21.0.13.1"" 2026-11-17 LTS",833321a91fe3875bb08a5d66a73d56c1f502ba68502c1ab96bd250d3fc944d2e pages.bin

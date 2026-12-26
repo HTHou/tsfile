@@ -1,0 +1,16 @@
+from pathlib import Path
+import pandas as pd, sys, re
+out=Path('report')
+d=pd.read_csv(out/'raw.csv')
+s=pd.read_csv(out/'summary.csv')
+print(s.groupby(['platform','group'])['count'].agg(['min','max','size']))
+print('sizes')
+q=pd.read_csv(out/'sizes.csv').query("group=='page'").groupby(['platform','ver','fac','fork'])[['input','compressed','direct']].sum()
+print(q.groupby(['ver','fac']).agg(['min','max']).to_string())
+print('sha256',set(re.findall(r'[a-f0-9]{64}',(out/'env.csv').read_text())))
+print('case CV')
+print(s.groupby(['platform','group']).cv_pct.quantile([.5,.90,.99]).unstack().round(1))
+print('end')
+e=pd.read_csv(out/'end.csv')
+print(e.groupby('platform').size())
+print(e.groupby(['aligned','codec','ver']).file.agg(['min','max']))
