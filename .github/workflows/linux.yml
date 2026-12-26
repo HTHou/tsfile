@@ -6,7 +6,7 @@ permissions:
   contents: read
 jobs:
   benchmark:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-24.04-arm
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -14,7 +14,8 @@ jobs:
           persist-credentials: false
       - name: Compare published LZ4 builds
         run: |
-          export PATH="$JAVA_HOME_17_X64/bin:$PATH"
+          test "$(uname -m)" = aarch64
+          export PATH="$JAVA_HOME_17_ARM64/bin:$PATH"
           for v in 1.11.4 1.15.0 1.16.0 1.17.0; do
             curl --retry 3 -fsSLO "https://repo.maven.apache.org/maven2/at/yawk/lz4/lz4-java/$v/lz4-java-$v.jar"
           done
