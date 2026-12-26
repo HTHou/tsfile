@@ -6,7 +6,10 @@ permissions:
   contents: read
 jobs:
   benchmark:
-    runs-on: ubuntu-24.04-arm
+    strategy:
+      matrix:
+        os: [ubuntu-24.04-arm, ubuntu-24.04]
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -14,13 +17,18 @@ jobs:
           persist-credentials: false
       - name: Compare published LZ4 builds
         run: |
-          test "$(uname -m)" = aarch64
+          if [ "$(uname -m)" = aarch64 ]; then
           export PATH="$JAVA_HOME_17_ARM64/bin:$PATH"
-          for v in 1.11.4 1.15.0 1.16.0 1.17.0; do
+          else
+            export PATH="$JAVA_HOME_17_X64/bin:$PATH"
+          fi
+          for v in 1.17.0; do
             curl --retry 3 -fsSLO "https://repo.maven.apache.org/maven2/at/yawk/lz4/lz4-java/$v/lz4-java-$v.jar"
           done
-          bash run.sh
+          grep 1.17.0.jar SHA256SUMS | sha256sum -c -
+          curl -fsSL --retry 3 https://raw.githubusercontent.com/yawkat/lz4-java/v1.17.0/src/java9/net/jpountz/util/ByteArrays.java -o ByteArrays.java
+          bash isolate.sh
       - uses: actions/upload-artifact@v4
         with:
-          name: linux-lz4
-          path: results.*/*
+          name: isolate-${{ matrix.os }}
+          path: ablation/*
