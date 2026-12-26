@@ -20,7 +20,7 @@ jobs:
           distribution: temurin
           java-version: '17'
       - run: |
-          ./mvnw -B -ntp -pl java/tsfile -am package -DskipTests -Dmaven.test.skip=true -Dspotless.skip=true -Drat.skip=true -Dcheckstyle.skip=true -Denforcer.skip=true
+          ./mvnw -B -ntp -Pwith-java -pl java/tsfile -am package -DskipTests -Dmaven.test.skip=true -Dspotless.skip=true -Drat.skip=true -Dcheckstyle.skip=true -Denforcer.skip=true
           mkdir libs
           cp java/common/target/common-2.6.0-SNAPSHOT.jar java/tsfile/target/tsfile-2.6.0-SNAPSHOT.jar libs/
       - uses: actions/upload-artifact@v4
