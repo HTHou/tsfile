@@ -17,3 +17,19 @@ for n in range(9):
     '''+s[p:]
  d=Path('v'+str(n));d.mkdir(exist_ok=True)
  (d/'ByteArrays.java').write_text(s)
+for n in [9,10,11]:
+ s=src[:src.index('    // An 8-byte copy')]
+ s+='''    if (!UNALIGNED || dOff - matchOff < 8) {
+      PortableByteArrays.wildIncrementalCopy(dest, matchOff, dOff, matchCopyEnd);
+      return;
+    }
+    do {
+      '''+{9:'LONG.set(dest, dOff, (long) LONG.get(dest, matchOff));',10:'PortableByteArrays.copy8Bytes(dest, matchOff, dest, dOff);',11:'INT.set(dest,dOff,(int)INT.get(dest,matchOff)); INT.set(dest,dOff+4,(int)INT.get(dest,matchOff+4));'}[n]+'''
+      dOff += 8;
+      matchOff += 8;
+    } while (dOff < matchCopyEnd);
+  }
+}
+'''
+ d=Path('v'+str(n));d.mkdir(exist_ok=True)
+ (d/'ByteArrays.java').write_text(s)

@@ -27,8 +27,8 @@ jobs:
           done
           grep 1.17.0.jar SHA256SUMS | sha256sum -c -
           curl -fsSL --retry 3 https://raw.githubusercontent.com/yawkat/lz4-java/v1.17.0/src/java9/net/jpountz/util/ByteArrays.java -o ByteArrays.java
-          bash isolate.sh
+          bash loops.sh
       - uses: actions/upload-artifact@v4
         with:
           name: isolate-${{ matrix.os }}
-          path: ablation/*
+          path: loops/*
