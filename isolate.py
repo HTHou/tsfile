@@ -33,3 +33,18 @@ for n in [9,10,11]:
 '''
  d=Path('v'+str(n));d.mkdir(exist_ok=True)
  (d/'ByteArrays.java').write_text(s)
+# v10: keep original short-distance algorithm in a separate method
+s=src[:src.index('    // An 8-byte copy')]+'''    if (!UNALIGNED) {
+      PortableByteArrays.wildIncrementalCopy(dest, matchOff, dOff, matchCopyEnd);
+      return;
+    }
+    if(dOff-matchOff<8){shortDistance(dest,matchOff,dOff,matchCopyEnd);return;}
+    do {
+      LONG.set(dest,dOff,(long)LONG.get(dest,matchOff));
+      dOff+=8;
+      matchOff+=8;
+    } while(dOff<matchCopyEnd);
+  }
+  private static void shortDistance(byte[] dest,int matchOff,int dOff,int matchCopyEnd) {
+'''+src[src.index('    final int distance = dOff - matchOff;'):]
+Path('v10/ByteArrays.java').write_text(s)

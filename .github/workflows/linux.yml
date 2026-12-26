@@ -1,34 +1,57 @@
-name: Linux LZ4 benchmark
+name: TsFile page regression
 on:
   push:
-    branches: [codex/linux-lz4-benchmark]
+    branches: [codex/tsfile-lz4-pages]
+    paths: ['Pages.java','Codec.java','.github/workflows/linux.yml']
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
-  benchmark:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: apache/tsfile
+          ref: e801d98615fd084429af15120b2830776f411d11
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - run: |
+          ./mvnw -B -ntp -pl java/tsfile -am package -DskipTests -Dmaven.test.skip=true -Dspotless.skip=true -Drat.skip=true -Dcheckstyle.skip=true -Denforcer.skip=true
+          mkdir libs
+          cp java/common/target/common-2.6.0-SNAPSHOT.jar java/tsfile/target/tsfile-2.6.0-SNAPSHOT.jar libs/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ts-build
+          path: libs/
+  test:
+    needs: build
     strategy:
+      fail-fast: false
       matrix:
-        os: [ubuntu-24.04-arm, ubuntu-24.04]
+        os: [ubuntu-24.04-arm, ubuntu-24.04, macos-15]
+        jdk: [17, 21]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 15
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Compare published LZ4 builds
-        run: |
-          if [ "$(uname -m)" = aarch64 ]; then
-          export PATH="$JAVA_HOME_17_ARM64/bin:$PATH"
-          else
-            export PATH="$JAVA_HOME_17_X64/bin:$PATH"
-          fi
-          for v in 1.17.0; do
-            curl --retry 3 -fsSLO "https://repo.maven.apache.org/maven2/at/yawk/lz4/lz4-java/$v/lz4-java-$v.jar"
-          done
-          grep 1.17.0.jar SHA256SUMS | sha256sum -c -
-          curl -fsSL --retry 3 https://raw.githubusercontent.com/yawkat/lz4-java/v1.17.0/src/java9/net/jpountz/util/ByteArrays.java -o ByteArrays.java
-          bash loops.sh
-      - uses: actions/upload-artifact@v4
+      - uses: actions/setup-java@v4
         with:
-          name: isolate-${{ matrix.os }}
-          path: loops/*
+          distribution: temurin
+          java-version: ${{ matrix.jdk }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: ts-build
+          path: lib
+      - run: bash setup.sh
+      - run: bash matrix.sh results
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ${{ matrix.os }}-jdk${{ matrix.jdk }}
+          path: results/
