@@ -1,0 +1,43 @@
+name: TsFile macOS 15 ARM retry
+on:
+  push:
+    branches: [codex/tsfile-lz4-pages]
+    paths: ['.github/workflows/mac.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  test:
+
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15]
+        jdk: [17, 21]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ matrix.jdk }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: ts-build
+          path: lib
+          run-id: 51954999113
+          github-token: ${{ github.token }}
+      - run: bash setup.sh
+      - run: |
+          test "$(uname -m)" = arm64
+          bash end.sh results
+          bash matrix.sh results
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ${{ matrix.os }}-jdk${{ matrix.jdk }}
+          path: results/
